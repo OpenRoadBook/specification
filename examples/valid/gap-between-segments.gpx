@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="OpenRoadBook examples"
+     xmlns="http://www.topografix.com/GPX/1/1"
+     xmlns:orb="https://openroadbook.com/ns/1">
+  <metadata><name>Two passes</name></metadata>
+  <wpt lat="42.4000" lon="2.3000">
+    <name>Village</name>
+    <extensions><orb:waypoint id="village"/></extensions>
+  </wpt>
+  <wpt lat="42.4500" lon="2.3500">
+    <name>First pass</name>
+    <extensions><orb:waypoint id="pass"/></extensions>
+  </wpt>
+  <wpt lat="42.6000" lon="2.5000">
+    <name>Ferry port</name>
+    <extensions><orb:waypoint id="port"/></extensions>
+  </wpt>
+  <wpt lat="42.7000" lon="2.6000">
+    <name>Town</name>
+    <extensions><orb:waypoint id="town"/></extensions>
+  </wpt>
+  <extensions>
+    <orb:roadbook version="1.0">
+      <orb:segment from="village" to="pass"/>
+      <orb:segment from="port" to="town"/>
+    </orb:roadbook>
+  </extensions>
+</gpx>

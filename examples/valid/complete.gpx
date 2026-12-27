@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="OpenRoadBook examples"
+     xmlns="http://www.topografix.com/GPX/1/1"
+     xmlns:orb="https://openroadbook.com/ns/1">
+  <metadata><name>Two passes</name></metadata>
+  <wpt lat="42.4000" lon="2.3000">
+    <name>Village</name>
+    <desc>Fuel from 6:00.</desc>
+    <type>fuel</type>
+    <extensions><orb:waypoint id="village"/></extensions>
+  </wpt>
+  <wpt lat="42.4500" lon="2.3500">
+    <name>First pass</name>
+    <desc>Stop at the sign.</desc>
+    <type>checkpoint</type>
+    <extensions><orb:waypoint id="pass-1" latest="14:00"/></extensions>
+  </wpt>
+  <wpt lat="42.5000" lon="2.4000">
+    <name>Second pass</name>
+    <type>pass</type>
+    <extensions><orb:waypoint id="pass-2" earliest="2026-04-25T09:00" latest="2026-04-25T18:30"/></extensions>
+  </wpt>
+  <!-- No segment starts or ends here, so this is one of the other waypoints. -->
+  <wpt lat="42.4300" lon="2.3600">
+    <name>Lookout</name>
+    <type>viewpoint</type>
+  </wpt>
+  <trk>
+    <name>To the first pass</name>
+    <extensions><orb:track id="t1"/></extensions>
+    <trkseg>
+      <trkpt lat="42.4000" lon="2.3000"><time>2026-04-25T06:00:00Z</time></trkpt>
+      <trkpt lat="42.4300" lon="2.3200"><time>2026-04-25T06:07:00Z</time></trkpt>
+      <trkpt lat="42.4500" lon="2.3500"><time>2026-04-25T06:12:00Z</time></trkpt>
+    </trkseg>
+  </trk>
+  <extensions>
+    <orb:roadbook version="1.0">
+      <orb:segment from="village" to="pass-1" track="t1">
+        <orb:name>Morning</orb:name>
+        <orb:road>D115</orb:road>
+        <orb:road>D44</orb:road>
+        <orb:distance>7100</orb:distance>
+        <orb:duration>PT12M</orb:duration>
+        <orb:note>Left at the bridge.</orb:note>
+      </orb:segment>
+      <orb:segment from="pass-1" to="pass-2"/>
+    </orb:roadbook>
+  </extensions>
+</gpx>

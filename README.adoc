@@ -1,0 +1,13 @@
+= OpenRoadBook specification
+
+OpenRoadBook (ORB) is an open format for roadbooks, based on GPX. This repository holds its specification.
+
+* link:openroadbook-1.0.adoc[OpenRoadBook 1.0], a working draft.
+* `examples/` holds files for testing readers and writers:
+** `valid/`: a reader opens these without warnings.
+** `warnings/`: a reader opens these, ignores the invalid value and warns about it.
+** `invalid/`: a reader refuses these as roadbooks.
+
+The specification is the only place where the format is defined. Every change to a rule comes with an example that shows it, where possible.
+
+The specification and the examples are available under the https://creativecommons.org/licenses/by/4.0/[Creative Commons Attribution 4.0 International] licence.

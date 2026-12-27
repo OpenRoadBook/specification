@@ -1,0 +1,261 @@
+= OpenRoadBook 1.0
+:toc:
+:sectnums:
+
+[abstract]
+OpenRoadBook (ORB) is an open format for roadbooks: a route divided into ordered segments, with the places, roads, times and notes that a traveller needs along the way. A roadbook is an ordinary GPX file, so any GPX application can show its waypoints and tracks. An application that knows OpenRoadBook can also show how they fit together.
+
+== Status
+
+Working draft. Anything may change before version 1.0 is published.
+
+== Introduction
+
+=== Purpose
+
+GPX describes where things are. It has waypoints, routes and tracks, but no way to say: "From the village to the pass, take the D115 for 7 km, allow 12 minutes, arrive before 14:00, and turn left at the bridge." OpenRoadBook adds that, and leaves the geometry to GPX.
+
+=== Scope
+
+The format describes:
+
+* the segments of a route, in order;
+* the waypoint where each segment starts and the one where it ends;
+* optionally, each segment's track, name, roads, distance, duration and note;
+* optionally, the time limits for arriving at a waypoint;
+* other places near the route, such as fuel stations and viewpoints.
+
+It does not describe how an application displays a roadbook, or how it follows the traveller's progress. Version 1.0 has no turn-by-turn instructions and no alternative routes. <<reserved>> prepares for them.
+
+=== Conventions
+
+The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be interpreted as described in https://www.rfc-editor.org/info/bcp14[BCP 14] when, and only when, they appear in capitals.
+
+Examples and notes are informative. Everything else is normative unless it says otherwise.
+
+=== Terms
+
+Roadbook:: An ordered list of segments, and optionally other waypoints, in one file.
+Segment:: The part of a roadbook between two waypoints. It is unrelated to a GPX track segment (`trkseg`), which is only a continuous piece of a track.
+Waypoint:: A GPX `wpt`: a place with coordinates.
+Other waypoint:: A waypoint that no segment starts or ends at.
+Track:: A GPX `trk`: the line to follow in a segment.
+Writer:: Software that creates or changes roadbooks.
+Reader:: Software that opens roadbooks.
+
+== A first example
+
+This roadbook has one segment, between two waypoints:
+
+[source,xml]
+----
+include::examples/valid/minimal.gpx[]
+----
+
+The two `wpt` elements are ordinary GPX. OpenRoadBook adds an identifier to each, and an `orb:roadbook` block that refers to them. The file `examples/valid/complete.gpx` uses every element of the format.
+
+== File
+
+A roadbook MUST be a valid https://www.topografix.com/GPX/1/1/[GPX 1.1] file. Its name SHOULD end in `.gpx`, and its media type is `application/gpx+xml`.
+
+The elements defined here belong to this namespace:
+
+----
+https://openroadbook.com/ns/1
+----
+
+This document uses the prefix `orb`. A file MAY use any prefix. Attributes have no prefix.
+
+A file is a roadbook if it has exactly one `orb:roadbook` element in the `extensions` of its `gpx` element. A GPX file without one is not a roadbook, although a reader MAY open it in other ways.
+
+The roadbook's name is the `name` in the GPX `metadata`.
+
+A roadbook MUST NOT contain a document type declaration.
+
+== Elements
+
+=== Roadbook
+
+`orb:roadbook` contains the segments, in travelling order.
+
+[cols="2,1,4", options="header"]
+|===
+| Item | Required | Meaning
+
+| `version` | Yes | The version of this specification that the file follows: `1.0`.
+| `orb:segment` | At least one | The segments.
+|===
+
+=== Segment
+
+[cols="2,1,4", options="header"]
+|===
+| Item | Required | Meaning
+
+| `from` | Yes | The identifier of the waypoint where the segment starts.
+| `to` | Yes | The identifier of the waypoint where it ends.
+| `track` | No | The identifier of its track.
+| `orb:name` | No | Its name.
+| `orb:road` | No | The number or name of a road. Repeated for each road, in travelling order.
+| `orb:distance` | No | Its planned length, in whole metres.
+| `orb:duration` | No | The time planned for it.
+| `orb:note` | No | What the traveller needs to know, as plain text. It may have several lines.
+|===
+
+The child elements MAY be in any order. All except `orb:road` MUST NOT be repeated.
+
+A segment usually starts where the previous one ends, but it does not have to. Several segments MAY use the same waypoint or track.
+
+A duration is an https://www.iso.org/iso-8601-date-and-time-format.html[ISO 8601] duration in hours, minutes and seconds, such as `PT45M` or `PT1H30M`. It MUST have at least one of the three, in that order, as whole numbers.
+
+If a segment has a track but no `orb:distance`, a reader MAY use the length of the track.
+
+=== Waypoint
+
+A waypoint is a GPX `wpt`. These GPX elements have a defined use:
+
+[cols="1,4", options="header"]
+|===
+| Item | Meaning
+
+| `name` | The name to show.
+| `desc` | A note about the place, as plain text.
+| `type` | The kind of place. See <<types>>.
+|===
+
+A waypoint where a segment starts or ends MUST have an `orb:waypoint` element in its `extensions`. Any other waypoint MAY have one.
+
+[cols="2,1,4", options="header"]
+|===
+| Item | Required | Meaning
+
+| `id` | If a segment refers to it | Its identifier.
+| `earliest` | No | The earliest time to arrive.
+| `latest` | No | The latest time to arrive.
+|===
+
+An arrival limit is the local time at the waypoint, written in one of two ways:
+
+* `HH:MM`, on whichever day the traveller arrives;
+* `YYYY-MM-DDTHH:MM`, on a given date.
+
+Other waypoints belong to the roadbook as a whole. Their order has no meaning.
+
+[#types]
+=== Kinds of waypoint
+
+[cols="1,4", options="header"]
+|===
+| `type` | Meaning
+
+| `checkpoint` | A place where the traveller has to stop or be recorded.
+| `food` | A place to eat or buy food.
+| `fuel` | A fuel station.
+| `hazard` | A danger, or the start of a dangerous stretch.
+| `lodging` | A place to sleep.
+| `pass` | A mountain pass.
+| `viewpoint` | A place worth stopping at for the view.
+|===
+
+A writer MAY use other values. A reader MUST treat a missing or unknown value as a general waypoint. Values are case-sensitive.
+
+A `hazard` SHOULD be placed exactly where the traveller meets it, not at a nearby landmark.
+
+=== Track
+
+A track is a GPX `trk`. A track that a segment refers to MUST have an `orb:track` element in its `extensions`.
+
+[cols="2,1,4", options="header"]
+|===
+| Item | Required | Meaning
+
+| `id` | Yes | Its identifier.
+|===
+
+The track's points MUST run from the segment's start to its end. The first and last points SHOULD be at the segment's waypoints. If the track has several `trkseg` elements, they are followed in order.
+
+Track points MAY have times, from a plan or from a recorded journey. They are GPX times, in UTC. A reader MAY use the time that passes between points as the planned pace. It MUST NOT treat the times as arrival limits.
+
+=== Identifiers
+
+An identifier is a non-empty string and is case-sensitive. Identifiers MUST be unique among the waypoints of the file, and separately among its tracks. They have no meaning outside the file and are not meant to be shown.
+
+== Conformance
+
+=== Roadbooks
+
+A file conforms if it meets every requirement in this document that applies to roadbooks and their elements.
+
+=== Writers
+
+* A writer MUST produce conforming files.
+* A writer that changes an existing roadbook SHOULD preserve the elements and attributes that it does not understand.
+
+=== Readers
+
+A reader MUST accept every conforming roadbook, within the limits that it states for size.
+
+A reader MUST ignore elements, attributes and namespaces that it does not know. It MUST NOT refuse a file because of them.
+
+A reader MUST refuse a file as a roadbook, and SHOULD say why, if:
+
+* it is not well-formed XML, or contains a document type declaration;
+* it has more than one `orb:roadbook`;
+* the `version` is missing, or is not `1.` followed by a whole number;
+* it has no `orb:segment`;
+* a segment has no `from` or `to`;
+* a segment refers to an identifier that is missing or repeated;
+* a waypoint or track point has missing or invalid coordinates.
+
+Any other error affects only the value concerned. The reader MUST ignore that value, SHOULD warn the user, and MUST still open the roadbook. For example, a segment with the duration `12 minutes` is used without a duration.
+
+== Versions and extensions
+
+=== Versions
+
+The version has a major and a minor number.
+
+* A minor version, such as 1.1, only adds optional items. The namespace stays the same, and a reader of 1.0 reads the file as 1.0, ignoring what it does not know.
+* A major version may change anything. It has its own namespace, so an older reader does not mistake it for a roadbook that it knows.
+
+A writer SHOULD state the lowest version that defines everything it uses.
+
+=== Extensions
+
+Anyone MAY add elements or attributes from their own namespace, wherever GPX allows them and inside any `orb` element. A roadbook MUST remain usable by a reader that ignores them.
+
+Only this specification adds names to the `https://openroadbook.com/ns/1` namespace.
+
+[#reserved]
+=== Names reserved for later versions
+
+Writers of version 1.0 MUST NOT use these names in the `orb` namespace:
+
+`orb:instruction`:: A step within a segment, such as a turn or a caution.
+`orb:alternative`:: Another way to travel between two waypoints.
+
+The following sketch is informative. It shows that instructions can be added in a minor version. An instruction is placed by its distance from the start of the segment, so it needs no coordinates:
+
+[source,xml]
+----
+<orb:segment from="village" to="pass" track="t1">
+  <orb:instruction distance="2400" turn="left">
+    <orb:road>D115</orb:road>
+    <orb:note>Narrow bridge after the turn.</orb:note>
+  </orb:instruction>
+</orb:segment>
+----
+
+A reader of version 1.0 ignores the instruction and shows the segment.
+
+== Security and privacy
+
+* A reader MUST NOT load external entities or anything else that a roadbook refers to without the user's consent.
+* A reader SHOULD limit the size of the files that it opens, and say that size is the reason when it refuses one.
+* Names and notes are plain text. A reader MUST NOT run or interpret them as markup.
+* A track recorded on a journey shows where someone was and when. A writer SHOULD offer to remove its times before the roadbook is shared.
+* A roadbook can be wrong or out of date. It does not replace road signs, traffic rules or the traveller's judgement.
+
+== Licence
+
+This specification is available under the https://creativecommons.org/licenses/by/4.0/[Creative Commons Attribution 4.0 International] licence. Anyone may implement it in any software, free or commercial.

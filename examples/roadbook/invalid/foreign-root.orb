@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<roadbook xmlns="https://example.org/unrelated" version="1.0">
+  <instruction><at distance="0"/></instruction>
+</roadbook>

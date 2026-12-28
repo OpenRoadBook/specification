@@ -1,0 +1,35 @@
+= OpenRoadBook
+
+Two independent XML formats for planning and sharing a journey. Both are version 1.0 working drafts. Each has its own namespace, schema and examples.
+
+[cols="1,3",options="header"]
+|===
+| Format | Start here
+
+| link:openroadbook-1.0.adoc[OpenRoadBook]
+| Follow a sequence of instructions on paper or on a screen using an odometer, a stopwatch and a compass. Open the link:examples/roadbook/valid/minimal.orb[minimal roadbook], link:examples/roadbook/valid/complete.orb[complete roadbook] or link:schemas/roadbook-1.0.xsd[roadbook schema].
+
+| link:itinerary-1.0.adoc[OpenRoadBook Itinerary]
+| Describe legs between waypoints in GPX 1.1. A track can carry each leg's geometry in a separate track segment. Open the link:examples/itinerary/valid/minimal.gpx[minimal itinerary], link:examples/itinerary/valid/complete.gpx[complete itinerary] or link:schemas/itinerary-1.0.xsd[itinerary extension schema].
+|===
+
+== Checking the examples
+
+Each specification defines its own rules. A schema checks structure and individual values. Additional rules cover matters such as cumulative progress, identifiers, references and recovery from errors.
+
+The example directories group files by the expected reader outcome.
+
+* `valid` files open without warnings. These include later minor versions with unfamiliar content.
+* `warnings` files open with a warning about the affected information.
+* `invalid` files are refused for the format under test. Some are still usable as ordinary GPX.
+
+With Python 3.10 or later and lxml installed, download the https://www.topografix.com/GPX/1/1/gpx.xsd[official GPX 1.1 schema] and pass its location to the checker.
+
+[source,shell]
+----
+python check.py <path-to-gpx.xsd>
+----
+
+The checker tests these examples locally. It makes no network requests. Add an example alongside each rule change where practical.
+
+The link:backlog.adoc[backlog] is informative. The specifications and examples are available under the https://creativecommons.org/licenses/by/4.0/[Creative Commons Attribution 4.0 International] licence.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<roadbook xmlns="https://openroadbook.com/ns/roadbook/1" version="1.0">
+  <instruction><at distance="100" elapsed="PT1M"/></instruction>
+  <instruction><at distance="many" elapsed="PT2M"/></instruction>
+  <instruction><at distance="200" elapsed="PT3M"/></instruction>
+</roadbook>

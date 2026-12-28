@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<roadbook xmlns="https://openroadbook.com/ns/roadbook/1" version="1.2">
+  <instruction>
+    <at distance="0"/>
+    <note>Keep this instruction when opening a compatible minor version.</note>
+    <exampleMinorAddition>This illustrative unknown item is ignored.</exampleMinorAddition>
+  </instruction>
+</roadbook>

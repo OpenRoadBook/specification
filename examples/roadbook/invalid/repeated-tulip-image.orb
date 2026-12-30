@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<roadbook xmlns="https://openroadbook.com/ns/roadbook/1" version="1.0">
+  <instruction>
+    <at distance="0"/>
+    <tulip ref="junction.turn_left">Turn left at the fork.
+      <image type="image/svg+xml" alt="Left fork">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><line x1="16" y1="24" x2="8" y2="8" stroke="#222"/></svg>
+      </image>
+      <image type="image/svg+xml" alt="Right fork">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><line x1="16" y1="24" x2="24" y2="8" stroke="#222"/></svg>
+      </image>
+    </tulip>
+  </instruction>
+</roadbook>

@@ -13,6 +13,12 @@ Two independent XML formats for planning and sharing a journey. Both are version
 | Describe legs between waypoints in GPX 1.1. A track can carry each leg's geometry in a separate track segment. Open the link:examples/itinerary/valid/minimal.gpx[minimal itinerary], link:examples/itinerary/valid/complete.gpx[complete itinerary] or link:schemas/itinerary-1.0.xsd[itinerary extension schema].
 |===
 
+== Authoring notes
+
+Use `source` for the origin of the material, `attribution` for credits and `license` for reuse terms. Supply each independently. In the revised working draft both tulips and symbols use `ref`, with readable text inside. The previous draft used `provenance`, a `symbol` attribute on tulips and bare identifiers in symbols. Update those files before validating them against this draft.
+
+Both formats support opt-in Markdown notes. Roadbooks also support embedded JPEG, PNG and static SVG images. All examples can be read offline.
+
 == Checking the examples
 
 Each specification defines its own rules. A schema checks structure and individual values. Additional rules cover matters such as cumulative progress, identifiers, references and recovery from errors.

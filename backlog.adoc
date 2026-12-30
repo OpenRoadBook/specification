@@ -4,7 +4,7 @@ This informative list records possible future work. None of these items is part 
 
 * Stages, grouping and explicit distance or time resets, with clear rules for printed use and progress references.
 * Alternatives, branches, skips and rejoins. Itinerary branches could reference identified track segments in other GPX tracks when needed. Faithful alternative GPX routes may also be useful.
-* Custom SVG graphics and asset packages, with portable references, licensing and safe resource handling.
+* Reusable asset packages, with portable references, licensing and safe resource handling.
 * A comprehensive symbol registry with stable meanings, redistributable artwork and a process for additions.
 * Competition profiles and complex timing, including multi-day schedules and event-specific policy.
 * Multilingual names and notes, with language selection and fallback rules.

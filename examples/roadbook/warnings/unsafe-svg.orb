@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<roadbook xmlns="https://openroadbook.com/ns/roadbook/1" version="1.0">
+  <instruction>
+    <at distance="0"/>
+    <image type="image/svg+xml" alt="A marker">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="8" fill="url(https://example.invalid/paint.svg#paint)"/>
+      </svg>
+    </image>
+  </instruction>
+</roadbook>

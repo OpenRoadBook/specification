@@ -4,7 +4,7 @@
     <at distance="0"/>
     <road current=" " next="Mill Road"/>
     <note>Use Mill Road. Ignore the invalid optional information.</note>
-    <tulip>Missing symbol identifier</tulip>
-    <symbol> </symbol>
+    <tulip>Missing tulip reference</tulip>
+    <symbol ref=" "/>
   </instruction>
 </roadbook>

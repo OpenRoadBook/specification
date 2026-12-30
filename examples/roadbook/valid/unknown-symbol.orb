@@ -3,7 +3,7 @@
   <instruction>
     <at distance="0"/>
     <note>Take the lane behind the water tower.</note>
-    <tulip symbol="club.water_tower_lane">Take the lane behind the water tower</tulip>
-    <symbol>club.local_notice</symbol>
+    <tulip ref="club.water_tower_lane">Take the lane behind the water tower</tulip>
+    <symbol ref="club.local_notice">Local traffic joins from the north</symbol>
   </instruction>
 </roadbook>

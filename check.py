@@ -6,6 +6,8 @@ The schema argument is local. Extra files are expected to be readable and valid.
 The checker exercises the example corpus and its expected reader outcomes.
 """
 
+import base64
+import binascii
 import math
 import re
 import sys
@@ -20,9 +22,30 @@ BASE = Path(__file__).resolve().parent
 GPX = 'http://www.topografix.com/GPX/1/1'
 IT = 'https://openroadbook.com/ns/itinerary/1'
 RB = 'https://openroadbook.com/ns/roadbook/1'
+SVG = 'http://www.w3.org/2000/svg'
 DIGITS = re.compile(r'[0-9]+\Z')
 DURATION = re.compile(r'PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?\Z', re.ASCII)
 DECIMAL = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)\Z')
+SVG_NUMBER = r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?'
+SVG_NUMBERS = re.compile(rf'{SVG_NUMBER}(?:(?:\s*,\s*|\s+){SVG_NUMBER})*', re.ASCII)
+SVG_PATH = re.compile(r'[Mm][\t\n\r 0-9.,+eE\-MmZzLlHhVvCcSsQqTtAa]+')
+SVG_COLORS = frozenset('none transparent black silver gray white maroon red purple fuchsia '
+                       'green lime olive yellow navy blue teal aqua'.split())
+SVG_GEOMETRY = {
+    'svg': {'viewBox', 'width', 'height'},
+    'g': set(),
+    'path': {'d'},
+    'rect': {'x', 'y', 'width', 'height', 'rx', 'ry'},
+    'circle': {'cx', 'cy', 'r'},
+    'ellipse': {'cx', 'cy', 'rx', 'ry'},
+    'line': {'x1', 'y1', 'x2', 'y2'},
+    'polyline': {'points'},
+    'polygon': {'points'},
+}
+SVG_ENUMS = {'stroke-linecap': {'butt', 'round', 'square'},
+             'stroke-linejoin': {'miter', 'round', 'bevel'},
+             'fill-rule': {'nonzero', 'evenodd'}}
+RASTER_SIGNATURES = {'image/png': b'\x89PNG\r\n\x1a\n', 'image/jpeg': b'\xff\xd8\xff'}
 
 
 class LocalOnly(ET.Resolver):
@@ -51,6 +74,14 @@ def tag(ns, name):
 
 def children(node, ns, name):
     return node.findall(tag(ns, name))
+
+
+def elements(node):
+    return [child for child in node if isinstance(child.tag, str)]
+
+
+def direct_text(node):
+    return (node.text or '') + ''.join(child.tail or '' for child in node)
 
 
 def gpx_hosts(node):
@@ -83,8 +114,87 @@ def nonempty(value):
     return value is not None and bool(value.strip())
 
 
-def symbol(value):
+def identifier(value):
     return nonempty(value) and not any(char.isspace() for char in value)
+
+
+def svg_numbers(value):
+    if not SVG_NUMBERS.fullmatch(value):
+        return []
+    numbers = [float(item) for item in re.split(r'[\s,]+', value)]
+    return numbers if all(map(math.isfinite, numbers)) else []
+
+
+def svg_attribute(name, value, element):
+    value = value.strip()
+    if name in {'fill', 'stroke'}:
+        return value.lower() in SVG_COLORS or bool(re.fullmatch(r'#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})', value))
+    if name in SVG_ENUMS:
+        return value in SVG_ENUMS[name]
+    if name in {'fill-opacity', 'stroke-opacity'} or (name == 'opacity' and element not in {'svg', 'g'}):
+        values = svg_numbers(value)
+        return len(values) == 1 and 0 <= values[0] <= 1
+    if name == 'stroke-width':
+        values = svg_numbers(value)
+        return len(values) == 1 and values[0] >= 0
+    if name not in SVG_GEOMETRY[element]:
+        return False
+    if name == 'd':
+        return bool(SVG_PATH.fullmatch(value))
+    values = svg_numbers(value)
+    if name == 'viewBox':
+        return len(values) == 4 and values[2] > 0 and values[3] > 0
+    if name == 'points':
+        minimum = 6 if element == 'polygon' else 4
+        return len(values) >= minimum and len(values) % 2 == 0
+    if name in {'width', 'height', 'r', 'rx', 'ry'}:
+        return len(values) == 1 and values[0] >= 0
+    return len(values) == 1
+
+
+def safe_svg(root):
+    if root.tag != tag(SVG, 'svg') or 'viewBox' not in root.attrib:
+        return False
+    for node in root.iter():
+        if isinstance(node, ET._Comment):
+            continue
+        if not isinstance(node.tag, str):
+            return False
+        name = ET.QName(node)
+        kind = name.localname
+        if name.namespace != SVG or kind not in SVG_GEOMETRY or (kind == 'svg' and node is not root):
+            return False
+        if direct_text(node).strip() or (kind not in {'svg', 'g'} and elements(node)):
+            return False
+        if not all(svg_attribute(key, value, kind) for key, value in node.attrib.items()):
+            return False
+    return True
+
+
+def image(node, check):
+    check.optional(nonempty(node.get('alt')), 'invalid image alt')
+    media_type = node.get('type')
+    content = elements(node)
+    check.structure(node, RB, set())
+    if media_type == 'image/svg+xml':
+        valid = len(content) == 1 and not direct_text(node).strip() and safe_svg(content[0])
+        check.optional(valid, 'invalid inline SVG')
+    elif media_type in RASTER_SIGNATURES:
+        encoded = re.sub(r'[\t\n\r ]+', '', direct_text(node))
+        try:
+            data = base64.b64decode(encoded, validate=True)
+            valid = not content and data.startswith(RASTER_SIGNATURES[media_type])
+        except (ValueError, binascii.Error):
+            valid = False
+        check.optional(valid, 'invalid inline raster image')
+    else:
+        check.optional(False, 'invalid image type')
+
+
+def note(node, ns, check):
+    check.structure(node, ns, set())
+    check.optional(not elements(node), 'markup in note')
+    check.optional(node.get('format', 'plain') in {'plain', 'markdown'}, 'invalid note format')
 
 
 def arrival(value):
@@ -145,8 +255,9 @@ class Check:
         return counts
 
 
-RB_KNOWN = {'roadbook', 'metadata', 'instruction', 'at', 'name', 'author',
-            'provenance', 'heading', 'road', 'location', 'note', 'tulip', 'symbol'}
+METADATA = ('name', 'author', 'source', 'attribution', 'license')
+INSTRUCTION = {'at', 'name', 'heading', 'road', 'location', 'note', 'tulip', 'symbol', 'image'}
+RB_KNOWN = {'roadbook', 'metadata', 'instruction'} | set(METADATA) | INSTRUCTION
 IT_KNOWN = {'itinerary', 'leg', 'waypoint', 'segment', 'name', 'road',
             'distance', 'duration', 'note'}
 
@@ -157,13 +268,14 @@ def roadbook(root, check):
     counts = check.structure(root, RB, {'metadata', 'instruction'}, {'instruction'}, ['metadata', 'instruction'])
     check.need(counts['instruction'] > 0, 'no instructions')
     for metadata in children(root, RB, 'metadata'):
-        check.structure(metadata, RB, {'name', 'author', 'provenance'}, order=['name', 'author', 'provenance'])
-        for field in metadata:
-            if field.tag in {tag(RB, name) for name in ('name', 'author', 'provenance')}:
-                check.need(not any(isinstance(item.tag, str) for item in field), 'markup in metadata text')
+        check.structure(metadata, RB, set(METADATA), order=METADATA)
+        for name in METADATA:
+            for field in children(metadata, RB, name):
+                check.need(not elements(field), 'markup in metadata text')
+                check.optional(nonempty(direct_text(field)), f'empty metadata {name}')
     previous = {'distance': None, 'elapsed': None}
     for instruction in children(root, RB, 'instruction'):
-        counts = check.structure(instruction, RB, RB_KNOWN - {'roadbook', 'metadata', 'instruction', 'author', 'provenance'}, {'symbol'})
+        counts = check.structure(instruction, RB, INSTRUCTION, {'symbol', 'image'})
         check.need(counts['at'] == 1, 'instruction must have one at')
         for at in children(instruction, RB, 'at'):
             check.structure(at, RB, set())
@@ -182,14 +294,16 @@ def roadbook(root, check):
             if not isinstance(child.tag, str) or ET.QName(child).namespace != RB:
                 continue
             name = ET.QName(child).localname
-            if name in {'heading', 'name', 'note', 'tulip', 'symbol'}:
-                check.need(not any(isinstance(item.tag, str) for item in child), f'markup in {name}')
+            if name in {'heading', 'name', 'symbol'}:
+                check.need(not elements(child), f'markup in {name}')
             if name == 'heading':
                 check.optional(number(child.text, 0, 360, False), 'invalid heading')
             elif name == 'road':
                 check.structure(child, RB, set())
-                present = [child.get(key) for key in ('current', 'next') if key in child.attrib]
-                check.optional(bool(present) and all(nonempty(value) for value in present), 'invalid road')
+                present = [key for key in ('current', 'next') if key in child.attrib]
+                check.optional(bool(present), 'empty road')
+                for key in present:
+                    check.optional(nonempty(child.get(key)), f'invalid road {key}')
             elif name == 'location':
                 check.structure(child, RB, set())
                 coords = 'lat' in child.attrib or 'lon' in child.attrib
@@ -197,10 +311,22 @@ def roadbook(root, check):
                 check.optional(not coords or valid_pair, 'invalid location coordinates')
                 check.optional('name' not in child.attrib or nonempty(child.get('name')), 'invalid location name')
                 check.optional(nonempty(child.get('name')) or valid_pair, 'empty location')
-            elif name == 'tulip':
-                check.optional(symbol(child.get('symbol')), 'invalid tulip identifier')
-            elif name == 'symbol':
-                check.optional(symbol(child.text), 'invalid symbol identifier')
+            elif name == 'note':
+                note(child, RB, check)
+            elif name in {'tulip', 'symbol'}:
+                check.optional(identifier(child.get('ref')), f'invalid {name} reference')
+                if name == 'tulip':
+                    check.structure(child, RB, {'image'})
+                    check.need(all(item.tag == tag(RB, 'image') for item in elements(child)), 'markup in tulip')
+                    found_image = False
+                    for item in child:
+                        if item.tag == tag(RB, 'image'):
+                            found_image = True
+                            image(item, check)
+                        if found_image:
+                            check.need(not nonempty(item.tail), 'text after tulip image')
+            elif name == 'image':
+                image(child, check)
 
 
 def itinerary(root, check, gpx_schema):
@@ -241,8 +367,10 @@ def itinerary(root, check, gpx_schema):
         for leg in children(container, IT, 'leg'):
             check.structure(leg, IT, {'name', 'road', 'distance', 'duration', 'note'}, {'road'})
             for detail in leg:
-                if detail.tag in {tag(IT, name) for name in ('name', 'road', 'distance', 'duration', 'note')}:
-                    check.need(not any(isinstance(item.tag, str) for item in detail), 'markup in leg detail')
+                if detail.tag == tag(IT, 'note'):
+                    note(detail, IT, check)
+                elif detail.tag in {tag(IT, name) for name in ('name', 'road', 'distance', 'duration')}:
+                    check.need(not elements(detail), 'markup in leg detail')
             for key in ('from', 'to'):
                 check.need(nonempty(leg.get(key)) and leg.get(key) in points, f'unresolved {key}')
             for detail in children(leg, IT, 'distance'):
